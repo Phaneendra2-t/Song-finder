@@ -1,0 +1,166 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum EnergyLevel {
+  LOW
+  MEDIUM
+  HIGH
+  VERY_HIGH
+}
+
+enum Tempo {
+  VERY_SLOW
+  SLOW
+  MODERATE
+  FAST
+  VERY_FAST
+}
+
+enum FeedbackType {
+  LIKE
+  DISLIKE
+  SAVE
+  HIDE
+  NOT_A_MATCH
+}
+
+enum EventType {
+  PLAY
+  PAUSE
+  SKIP
+  COMPLETE
+  SEARCH
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  favorites      Favorite[]
+  playlists      Playlist[]
+  listeningEvents ListeningEvent[]
+  feedback       Feedback[]
+
+  @@index([email])
+}
+
+model Song {
+  id              String      @id @default(cuid())
+  title           String
+  artist          String
+  album           String?
+  releaseYear     Int?
+  durationSeconds Int
+  coverImageUrl   String?
+  previewUrl      String?
+  externalUrl     String?
+  genres          String
+  languages       String
+  moods           String
+  energy          EnergyLevel @default(MEDIUM)
+  tempo           Tempo       @default(MODERATE)
+  popularity      Int         @default(50)
+  explicit        Boolean     @default(false)
+  spotifyId       String?     @unique
+
+  favorites       Favorite[]
+  playlistSongs   PlaylistSong[]
+  listeningEvents ListeningEvent[]
+  feedback        Feedback[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([artist])
+  @@index([title])
+  @@index([genres])
+  @@index([languages])
+  @@index([moods])
+  @@index([energy])
+  @@index([popularity])
+  @@index([releaseYear])
+}
+
+model Favorite {
+  userId    String
+  songId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([userId, songId])
+  @@index([userId])
+  @@index([songId])
+}
+
+model Playlist {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songs PlaylistSong[]
+
+  @@index([userId])
+}
+
+model PlaylistSong {
+  playlistId String
+  songId     String
+  position   Int
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  song     Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, songId])
+  @@index([playlistId])
+}
+
+model ListeningEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  songId    String
+  eventType EventType
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([songId])
+  @@index([userId, eventType])
+}
+
+model Feedback {
+  id           String       @id @default(cuid())
+  userId       String
+  songId       String
+  feedbackType FeedbackType
+  reason       String?
+  createdAt    DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, songId, feedbackType])
+  @@index([userId])
+  @@index([songId])
+  @@index([userId, feedbackType])
+}
