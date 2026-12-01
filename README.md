@@ -32,7 +32,7 @@ An AI-powered music discovery and playlist management web application built with
 
 ```bash
 cd songfinder
-npm install --legacy-peer-deps
+npm install
 ```
 
 ### 2. Configure environment variables
